@@ -41,7 +41,10 @@ class TestEvaluationAPI(unittest.TestCase):
 
     def tearDown(self) -> None:
         self.client_ctx.__exit__(None, None, None)
-        self._tmp_dir.cleanup()
+        try:
+            self._tmp_dir.cleanup()
+        except OSError:
+            pass
 
     def test_health_endpoint(self) -> None:
         resp = self.client.get("/api/v1/health")

@@ -15,13 +15,6 @@ except ImportError:
     pass
 
 
-def _env_bool(name: str, default: bool) -> bool:
-    raw = os.getenv(name)
-    if raw is None:
-        return default
-    return raw.strip().lower() in {"1", "true", "yes", "on"}
-
-
 class Settings(BaseModel):
     """Đọc và xác thực cấu hình ứng dụng từ biến môi trường hoặc tệp .env."""
 
@@ -60,9 +53,6 @@ class Settings(BaseModel):
     model_dir: str = Field(default_factory=lambda: os.getenv("MODEL_DIR", "./model_artifacts/best_model"))
     max_token_length: int = Field(default_factory=lambda: int(os.getenv("MAX_TOKEN_LENGTH", "256")))
     max_char_length: int = Field(default_factory=lambda: int(os.getenv("MAX_CHAR_LENGTH", "2000")))
-    allow_demo_fallback: bool = Field(
-        default_factory=lambda: _env_bool("ALLOW_DEMO_FALLBACK", False)
-    )
 
     @property
     def cors_origin_list(self) -> List[str]:

@@ -1,9 +1,21 @@
 """Endpoint kiểm tra trạng thái hệ thống và mô hình PhoBERT."""
 
 from fastapi import APIRouter, Request
+from pydantic import BaseModel
 
 from app.core.config import get_settings
-from app.schemas.evaluation import HealthResponse
+
+class HealthResponse(BaseModel):
+    """Phản hồi của GET /api/v1/health."""
+
+    status: str
+    phobert_loaded: bool
+    model_mode: str
+    model_name: str
+    device: str
+    supabase_configured: bool
+    max_token_length: int
+
 
 router = APIRouter(tags=["System Health"])
 

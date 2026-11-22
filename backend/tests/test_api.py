@@ -8,6 +8,7 @@ Hoặc bằng pytest:
 
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 from uuid import uuid4
 
@@ -15,7 +16,9 @@ from fastapi.testclient import TestClient
 
 from app.core.config import Settings
 from app.core.exceptions import DatabaseUnavailableError
+from app.inference.phobert_service import PredictionResult
 from app.main import create_app
+from app.modules.evaluations.labels import DifficultyLabel
 
 
 class TestEvaluationAPI(unittest.TestCase):
@@ -26,13 +29,31 @@ class TestEvaluationAPI(unittest.TestCase):
             auth_mode="local",
             db_mode="local",
             local_sqlite_path=str(db_file),
-            allow_demo_fallback=True,
+            model_dir=str(Path(self._tmp_dir.name) / "missing_model"),
             max_token_length=256,
             max_char_length=1000,
         )
         self.app = create_app(self.settings)
         self.client_ctx = TestClient(self.app)
-        self.client = self.client_ctx.__enter__()
+        with patch("app.main.PhoBERTClassifierService", autospec=True) as classifier_class:
+            classifier = classifier_class.return_value
+            classifier.is_loaded = True
+            classifier.model_mode = "phobert"
+            classifier.model_name = "test-model"
+            classifier.device = "cpu"
+            classifier.max_length = self.settings.max_token_length
+            classifier.predict.return_value = PredictionResult(
+                normalized_text="",
+                segmented_text="",
+                predicted_label=DifficultyLabel.EASY,
+                confidence=0.8,
+                probabilities={
+                    DifficultyLabel.EASY.value: 0.8,
+                    DifficultyLabel.MEDIUM.value: 0.1,
+                    DifficultyLabel.HARD.value: 0.1,
+                },
+            )
+            self.client = self.client_ctx.__enter__()
 
         self.user_a_id = uuid4()
         self.user_b_id = uuid4()
@@ -52,7 +73,21 @@ class TestEvaluationAPI(unittest.TestCase):
         body = resp.json()
         self.assertEqual(body["status"], "healthy")
         self.assertTrue(body["phobert_loaded"])
-        self.assertEqual(body["model_mode"], "demo_fallback")
+        self.assertEqual(body["model_mode"], "phobert")
+
+    def test_unavailable_model_returns_503_without_saving_history(self) -> None:
+        with TestClient(create_app(self.settings)) as client:
+            health = client.get("/api/v1/health")
+            self.assertFalse(health.json()["phobert_loaded"])
+            self.assertEqual(health.json()["model_mode"], "unavailable")
+            response = client.post(
+                "/api/v1/evaluations",
+                json={"question_text": "Triết học là gì?"},
+                headers=self.headers_a,
+            )
+            self.assertEqual(response.status_code, 503)
+            history = client.get("/api/v1/evaluations", headers=self.headers_a)
+            self.assertEqual(history.json()["items"], [])
 
     def test_br01_br02_reject_unauthenticated_requests(self) -> None:
         post_resp = self.client.post("/api/v1/evaluations", json={"question_text": "Triết học là gì?"})

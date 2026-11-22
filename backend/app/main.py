@@ -18,9 +18,9 @@ from fastapi.responses import JSONResponse
 from app.api.v1.router import api_v1_router
 from app.core.config import Settings, get_settings
 from app.core.exceptions import AppError
-from app.repositories.evaluation_repo import EvaluationRepository
-from app.services.evaluation_service import EvaluationService
-from app.services.phobert_service import PhoBERTClassifierService
+from app.inference.phobert_service import PhoBERTClassifierService
+from app.modules.evaluations.repository import EvaluationRepository
+from app.modules.evaluations.service import EvaluationService
 
 logging.basicConfig(
     level=logging.INFO,

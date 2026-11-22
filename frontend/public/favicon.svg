@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-label="PhoBERT Grader Logo">
+  <defs>
+    <linearGradient id="pg-bg" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4F46E5" />
+      <stop offset="55%" stop-color="#4338CA" />
+      <stop offset="100%" stop-color="#312E81" />
+    </linearGradient>
+    <linearGradient id="pg-shine" x1="10" y1="6" x2="48" y2="42" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.22" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#pg-bg)" />
+  <rect x="2.75" y="2.75" width="58.5" height="58.5" rx="15.25" stroke="url(#pg-shine)" stroke-width="1.5" />
+  <path
+    d="M15 18C15 14.6863 17.6863 12 21 12H43C46.3137 12 49 14.6863 49 18V36C49 39.3137 46.3137 42 43 42H29.5L21.5 49.5C20.55 50.39 19 49.72 19 48.42V42H21C17.6863 42 15 39.3137 15 36V18Z"
+    fill="#FFFFFF"
+    fill-opacity="0.12"
+    stroke="#E0E7FF"
+    stroke-width="2"
+    stroke-linejoin="round"
+  />
+  <rect x="21.5" y="29" width="5.5" height="8" rx="2.75" fill="#34D399" />
+  <rect x="29.25" y="24" width="5.5" height="13" rx="2.75" fill="#FBBF24" />
+  <rect x="37" y="18.5" width="5.5" height="18.5" rx="2.75" fill="#FB7185" />
+  <path
+    d="M49.5 10.5L50.85 13.65L54 15L50.85 16.35L49.5 19.5L48.15 16.35L45 15L48.15 13.65L49.5 10.5Z"
+    fill="#FDE68A"
+  />
+</svg>

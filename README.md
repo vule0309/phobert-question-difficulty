@@ -2,7 +2,6 @@
 
 Ứng dụng web dùng **PhoBERT** để phân loại câu hỏi tiếng Việt thành **Dễ**, **Trung bình** hoặc **Khó**. Người dùng có thể đăng nhập, đánh giá từng câu hỏi và tra cứu lịch sử của tài khoản mình.
 
-Đồ án Chuyên ngành 2 · Khoa Khoa học Máy tính, Trường Đại học Công nghệ Thông tin và Truyền thông Việt – Hàn (VKU).
 
 ## Tính năng
 
@@ -54,7 +53,7 @@ python -m venv .venv
 Copy-Item .env.example .env
 ```
 
-Điền `SUPABASE_URL` và `SUPABASE_ANON_KEY` trong [file cấu hình backend](backend/.env.example) đã sao chép thành `backend/.env`. Dùng `AUTH_MODE=supabase` và `DB_MODE=supabase` để chạy với Supabase. Backend nạp checkpoint khi khởi động. Nếu nạp lỗi, endpoint đánh giá trả HTTP 503.
+Điền `SUPABASE_URL` và `SUPABASE_ANON_KEY` trong [file cấu hình backend](backend/.env.example) đã sao chép thành `backend/.env`. Dùng `AUTH_MODE=supabase`, `DB_MODE=supabase` và `ALLOW_DEMO_FALLBACK=false` để chạy với Supabase và checkpoint thật.
 
 ```powershell
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000
@@ -116,7 +115,7 @@ Frontend gửi câu hỏi và JWT đến FastAPI. Service đánh giá gọi mô-
 
 ## Kiểm thử và build
 
-Chạy bộ test API từ `backend/` sau khi cài dependency. Test dùng xác thực cục bộ, SQLite tạm và mô hình giả chỉ dùng trong bộ test.
+Chạy bộ test API từ `backend/` sau khi cài dependency. Test dùng xác thực cục bộ, SQLite tạm và chế độ dự đoán demo.
 
 ```powershell
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v

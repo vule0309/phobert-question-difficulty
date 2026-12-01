@@ -8,11 +8,13 @@ Hoặc bằng pytest:
 
 import tempfile
 import unittest
+from io import BytesIO
 from unittest.mock import patch
 from pathlib import Path
 from uuid import uuid4
 
 from fastapi.testclient import TestClient
+from openpyxl import Workbook, load_workbook
 
 from app.core.config import Settings
 from app.core.exceptions import DatabaseUnavailableError
@@ -101,6 +103,64 @@ class TestEvaluationAPI(unittest.TestCase):
         resp = self.client.post("/api/v1/evaluations", json={"question_text": "     "}, headers=self.headers_a)
         self.assertEqual(resp.status_code, 400)
         self.assertEqual(resp.json()["error_code"], "INVALID_QUESTION")
+
+    def test_batch_csv_exports_ordered_rows_without_saving_history(self) -> None:
+        question = "=1+1"
+        long_question = "a" * (self.settings.max_char_length + 1)
+        content = f'cau_hoi,ghi_chu\r\n"{question}",x\r\n,y\r\n{long_question},z\r\n'
+        files = {"file": ("questions.csv", content.encode("utf-8-sig"), "text/csv")}
+        response = self.client.post("/api/v1/evaluations/batch", files=files, headers=self.headers_a)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("ket-qua-danh-gia.xlsx", response.headers["content-disposition"])
+        sheet = load_workbook(BytesIO(response.content)).active
+        self.assertEqual(tuple(cell.value for cell in sheet[1]), (
+            "cau_hoi", "du_doan_do_kho", "diem_softmax", "loi",
+        ))
+        self.assertEqual(tuple(cell.value for cell in sheet[2]), (question, "easy", 0.8, None))
+        self.assertEqual(sheet["A2"].data_type, "s")
+        self.assertIsNone(sheet["B3"].value)
+        self.assertIn("không được để trống", sheet["D3"].value)
+        self.assertEqual(sheet["A4"].value, long_question)
+        self.assertIn("vượt quá giới hạn", sheet["D4"].value)
+        history = self.client.get("/api/v1/evaluations", headers=self.headers_a)
+        self.assertEqual(history.json()["items"], [])
+
+    def test_batch_xlsx_reads_first_sheet_and_locates_question_column(self) -> None:
+        workbook = Workbook()
+        workbook.active.append(["id", "cau_hoi"])
+        workbook.active.append([1, "Triết học là gì?"])
+        workbook.create_sheet("Ignored").append(["ignored"])
+        output = BytesIO()
+        workbook.save(output)
+        response = self.client.post(
+            "/api/v1/evaluations/batch",
+            files={"file": ("questions.xlsx", output.getvalue())},
+            headers=self.headers_a,
+        )
+        self.assertEqual(response.status_code, 200)
+        sheet = load_workbook(BytesIO(response.content)).active
+        self.assertEqual(sheet.max_row, 2)
+        self.assertEqual(sheet["A2"].value, "Triết học là gì?")
+
+    def test_batch_validates_authentication_and_file(self) -> None:
+        files = {"file": ("questions.csv", b"wrong_header\r\nquestion")}
+        path = "/api/v1/evaluations/batch"
+        self.assertEqual(self.client.post(path, files=files).status_code, 401)
+
+        for filename, content, status, code in (
+            ("questions.csv", b"wrong_header\r\nquestion", 400, "INVALID_BATCH_HEADER"),
+            ("questions.xlsx", b"bad workbook", 400, "INVALID_BATCH_FILE"),
+            ("questions.txt", b"cau_hoi\nquestion", 400, "INVALID_BATCH_FORMAT"),
+            ("questions.csv", b"cau_hoi\n" + b"question\n" * 101, 400, "BATCH_ROW_LIMIT"),
+            ("questions.csv", b"x" * (2 * 1024 * 1024 + 1), 413, "BATCH_FILE_TOO_LARGE"),
+        ):
+            with self.subTest(code=code):
+                response = self.client.post(
+                    path, files={"file": (filename, content)}, headers=self.headers_a,
+                )
+                self.assertEqual(response.status_code, status)
+                self.assertEqual(response.json()["error_code"], code)
 
     def test_br05_reject_overlong_question(self) -> None:
         long_text = "triết học " * 300

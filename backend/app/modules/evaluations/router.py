@@ -5,10 +5,11 @@ Danh sách endpoints chuẩn theo đặc tả:
   - GET  /api/v1/evaluations : Lấy lịch sử đánh giá của tài khoản đang đăng nhập (FR-09)
 """
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, File, Request, Response, UploadFile
 
 from app.core.security import AuthenticatedUser, get_current_user
 
+from .batch_file import MAX_FILE_BYTES, XLSX_MEDIA_TYPE
 from .schemas import (
     ErrorResponse,
     EvaluationCreateRequest,
@@ -44,6 +45,38 @@ async def create_evaluation(
     return await service.evaluate_question(
         user=current_user,
         raw_question=payload.question_text,
+    )
+
+
+@router.post(
+    "/batch",
+    response_class=Response,
+    summary="Đánh giá độ khó câu hỏi từ file Excel hoặc CSV",
+    responses={
+        200: {
+            "description": "File Excel kết quả",
+            "content": {XLSX_MEDIA_TYPE: {"schema": {"type": "string", "format": "binary"}}},
+        },
+        400: {"model": ErrorResponse},
+        401: {"model": ErrorResponse},
+        413: {"model": ErrorResponse},
+        503: {"model": ErrorResponse},
+    },
+)
+def create_batch_evaluation(
+    file: UploadFile = File(...),
+    current_user: AuthenticatedUser = Depends(get_current_user),
+    service: EvaluationService = Depends(_get_evaluation_service),
+) -> Response:
+    content = file.file.read(MAX_FILE_BYTES + 1)
+    result = service.evaluate_batch(file.filename or "", content)
+    return Response(
+        content=result,
+        media_type=XLSX_MEDIA_TYPE,
+        headers={
+            "Content-Disposition": 'attachment; filename="ket-qua-danh-gia.xlsx"',
+            "Cache-Control": "no-store",
+        },
     )
 
 

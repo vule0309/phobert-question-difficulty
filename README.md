@@ -9,6 +9,7 @@
 - Nhập câu hỏi hoặc chọn câu mẫu để xem nhãn dự đoán và điểm Softmax của ba lớp.
 - Tự động lưu kết quả đánh giá. Giao diện hiển thị trạng thái lưu cùng kết quả.
 - Xem, tìm kiếm và lọc lịch sử đánh giá cá nhân.
+- Đánh giá hàng loạt từ Excel (.xlsx) hoặc CSV UTF-8 (.csv). Đặt tên cột là `cau_hoi` và ghi mỗi câu trên một dòng. Excel dùng trang tính đầu tiên. Hệ thống trả file kết quả Excel và ghi lỗi từng dòng vào cột `loi`. Lịch sử chỉ lưu đánh giá từng câu.
 
 ## Công nghệ
 
@@ -86,6 +87,7 @@ Mở [http://localhost:5173](http://localhost:5173), đăng ký hoặc đăng nh
 | --- | --- | --- | --- |
 | GET | `/api/v1/health` | Công khai | Trạng thái API, mô hình và cấu hình Supabase |
 | POST | `/api/v1/evaluations` | Bearer JWT | Nhận `question_text`, phân loại độ khó và lưu kết quả |
+| POST | `/api/v1/evaluations/batch` | Bearer JWT | Nhận trường multipart `file` (tối đa 100 dòng, 2 MB) và trả file Excel kết quả |
 | GET | `/api/v1/evaluations` | Bearer JWT | Lấy lịch sử đánh giá của tài khoản đang đăng nhập |
 
 ## Cấu trúc repo

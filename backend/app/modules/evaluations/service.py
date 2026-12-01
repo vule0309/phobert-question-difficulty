@@ -4,6 +4,9 @@ from __future__ import annotations
 
 import logging
 from datetime import datetime, timezone
+from threading import Lock
+
+from starlette.concurrency import run_in_threadpool
 
 from app.core.config import Settings
 from app.core.exceptions import (
@@ -12,8 +15,10 @@ from app.core.exceptions import (
     QuestionTooLongError,
 )
 from app.core.security import AuthenticatedUser
-from app.inference.phobert_service import PhoBERTClassifierService
+from app.inference.phobert_service import PhoBERTClassifierService, PredictionResult
 
+from . import batch_file
+from .labels import DifficultyLabel
 from .repository import EvaluationRepository
 from .schemas import (
     EvaluationHistoryResponse,
@@ -21,6 +26,12 @@ from .schemas import (
 )
 
 logger = logging.getLogger(__name__)
+
+EXPORT_LABELS = {
+    DifficultyLabel.EASY: "easy",
+    DifficultyLabel.MEDIUM: "medium",
+    DifficultyLabel.HARD: "hard",
+}
 
 
 class EvaluationService:
@@ -35,6 +46,7 @@ class EvaluationService:
         self._settings = settings
         self._classifier = classifier
         self._repository = repository
+        self._prediction_lock = Lock()
 
     def _validate_question(self, raw_question: str) -> str:
         """Kiểm tra BR-03 (không rỗng/toàn khoảng trắng) và BR-05 (giới hạn ký tự)."""
@@ -46,6 +58,25 @@ class EvaluationService:
                 f"Nội dung câu hỏi dài {len(stripped)} ký tự, vượt quá giới hạn {self._settings.max_char_length} ký tự."
             )
         return stripped
+
+    def _predict_question(self, raw_question: str) -> tuple[str, PredictionResult]:
+        question = self._validate_question(raw_question)
+        # Hai luồng dùng chung tokenizer và bộ tách từ của một mô hình.
+        with self._prediction_lock:
+            return question, self._classifier.predict(question)
+
+    def evaluate_batch(self, filename: str, content: bytes) -> bytes:
+        questions = batch_file.read_questions(filename, content)
+        results = []
+        for question in questions:
+            try:
+                _, prediction = self._predict_question(question)
+            except (InvalidQuestionError, QuestionTooLongError) as exc:
+                results.append((question, None, None, exc.message))
+            else:
+                label = EXPORT_LABELS[prediction.predicted_label]
+                results.append((question, label, prediction.confidence, None))
+        return batch_file.write_results(results)
 
     async def evaluate_question(
         self,
@@ -59,10 +90,7 @@ class EvaluationService:
         - BR-12: Nếu suy luận thành công nhưng lưu lịch sử thất bại -> vẫn trả 200 OK
           với `history_saved=False` và `id=None` để không làm mất kết quả suy luận.
         """
-        validated_text = self._validate_question(raw_question)
-
-        # Bước 1: Tiền xử lý & Suy luận PhoBERT (nếu lỗi sẽ dừng ngay, không lưu DB)
-        prediction = self._classifier.predict(validated_text)
+        validated_text, prediction = await run_in_threadpool(self._predict_question, raw_question)
 
         # Bước 2: Lưu kết quả vào bảng public.evaluations gắn với user.user_id từ JWT
         saved_id = None

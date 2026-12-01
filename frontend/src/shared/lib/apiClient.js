@@ -14,12 +14,27 @@ export class ApiError extends Error {
 }
 
 export async function requestJson(path, { method = "GET", token = null, body = null } = {}) {
-  const headers = { Accept: "application/json" };
+  const headers = new Headers({ Accept: "application/json" });
   if (body !== null) {
-    headers["Content-Type"] = "application/json";
+    headers.set("Content-Type", "application/json");
   }
+  const response = await request(path, {
+    method,
+    token,
+    headers,
+    body: body !== null ? JSON.stringify(body) : undefined,
+  });
+  return response.json().catch(() => null);
+}
+
+export async function requestFile(path, { token, formData }) {
+  const response = await request(path, { method: "POST", token, body: formData });
+  return response.blob();
+}
+
+async function request(path, { method, token, body, headers = new Headers() }) {
   if (token) {
-    headers.Authorization = `Bearer ${token}`;
+    headers.set("Authorization", `Bearer ${token}`);
   }
 
   let response;
@@ -27,7 +42,7 @@ export async function requestJson(path, { method = "GET", token = null, body = n
     response = await fetch(`${env.apiBaseUrl}${path}`, {
       method,
       headers,
-      body: body !== null ? JSON.stringify(body) : undefined,
+      body,
     });
   } catch {
     throw new ApiError(
@@ -36,8 +51,8 @@ export async function requestJson(path, { method = "GET", token = null, body = n
     );
   }
 
-  const data = await response.json().catch(() => null);
   if (!response.ok) {
+    const data = await response.json().catch(() => null);
     throw new ApiError(
       data?.message || `Yêu cầu thất bại (HTTP ${response.status}).`,
       {
@@ -47,5 +62,5 @@ export async function requestJson(path, { method = "GET", token = null, body = n
     );
   }
 
-  return data;
+  return response;
 }

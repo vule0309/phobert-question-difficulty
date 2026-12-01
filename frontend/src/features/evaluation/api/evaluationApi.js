@@ -1,4 +1,4 @@
-import { requestJson } from "../../../shared/lib/apiClient";
+import { requestFile, requestJson } from "../../../shared/lib/apiClient";
 
 /** GET /api/v1/health — Kiểm tra trạng thái Backend & mô hình PhoBERT */
 export function fetchHealthStatus() {
@@ -12,4 +12,10 @@ export function evaluateQuestion({ questionText, accessToken }) {
     token: accessToken,
     body: { question_text: questionText },
   });
+}
+
+export function evaluateBatch({ file, accessToken }) {
+  const formData = new FormData();
+  formData.append("file", file);
+  return requestFile("/api/v1/evaluations/batch", { token: accessToken, formData });
 }

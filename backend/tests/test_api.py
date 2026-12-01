@@ -6,6 +6,7 @@ Hoặc bằng pytest:
     pytest -v
 """
 
+import asyncio
 import tempfile
 import unittest
 from io import BytesIO
@@ -13,14 +14,17 @@ from unittest.mock import patch
 from pathlib import Path
 from uuid import uuid4
 
+import httpx
 from fastapi.testclient import TestClient
 from openpyxl import Workbook, load_workbook
 
 from app.core.config import Settings
 from app.core.exceptions import DatabaseUnavailableError
+from app.core.security import AuthenticatedUser
 from app.inference.phobert_service import PredictionResult
 from app.main import create_app
 from app.modules.evaluations.labels import DifficultyLabel
+from app.modules.evaluations.repository import EvaluationRepository
 
 
 class TestEvaluationAPI(unittest.TestCase):
@@ -198,6 +202,77 @@ class TestEvaluationAPI(unittest.TestCase):
         hist_b = self.client.get("/api/v1/evaluations", headers=self.headers_b)
         self.assertEqual(hist_b.status_code, 200)
         self.assertEqual(len(hist_b.json()["items"]), 0)
+
+    def test_delete_history_is_scoped_to_owner(self) -> None:
+        path = "/api/v1/evaluations"
+
+        def create_record(question, headers):
+            response = self.client.post(path, json={"question_text": question}, headers=headers)
+            self.assertEqual(response.status_code, 200)
+            return response.json()["id"]
+
+        def history_ids(headers):
+            response = self.client.get(path, headers=headers)
+            self.assertEqual(response.status_code, 200)
+            return [item["id"] for item in response.json()["items"]]
+
+        first_id = create_record("Triết học là gì?", self.headers_a)
+        second_id = create_record("Ý thức là gì?", self.headers_a)
+        other_id = create_record("Vật chất là gì?", self.headers_b)
+
+        self.assertEqual(self.client.delete(path).status_code, 401)
+        self.assertEqual(self.client.delete(f"{path}/{first_id}").status_code, 401)
+        self.assertEqual(self.client.delete(f"{path}/invalid", headers=self.headers_a).status_code, 422)
+        self.assertEqual(self.client.delete(f"{path}/{other_id}", headers=self.headers_a).status_code, 204)
+        self.assertEqual(history_ids(self.headers_b), [other_id])
+
+        for _ in range(2):
+            response = self.client.delete(f"{path}/{first_id}", headers=self.headers_a)
+            self.assertEqual(response.status_code, 204)
+            self.assertEqual(response.content, b"")
+            self.assertEqual(history_ids(self.headers_a), [second_id])
+
+        for _ in range(2):
+            response = self.client.delete(path, headers=self.headers_a)
+            self.assertEqual(response.status_code, 204)
+            self.assertEqual(history_ids(self.headers_a), [])
+            self.assertEqual(history_ids(self.headers_b), [other_id])
+
+    def test_supabase_history_delete_uses_user_filter_and_jwt(self) -> None:
+        settings = self.settings.model_copy(update={
+            "db_mode": "supabase",
+            "supabase_url": "https://example.test",
+            "supabase_anon_key": "test-key",
+        })
+        user = AuthenticatedUser(self.user_a_id, "a@example.test", "test-user-token")
+        repository = EvaluationRepository(settings)
+        evaluation_id = uuid4()
+        requests = []
+
+        def handle_request(request):
+            requests.append(request)
+            return httpx.Response(204)
+
+        async def delete_records():
+            await repository.delete_by_user(user, evaluation_id)
+            await repository.delete_by_user(user)
+
+        async_client = httpx.AsyncClient
+        transport = httpx.MockTransport(handle_request)
+        with patch("app.modules.evaluations.repository.httpx.AsyncClient", side_effect=lambda **kwargs: (
+            async_client(transport=transport, **kwargs)
+        )):
+            asyncio.run(delete_records())
+
+        owner_filter = {"user_id": f"eq.{user.user_id}"}
+        self.assertEqual([dict(request.url.params) for request in requests], [
+            {**owner_filter, "id": f"eq.{evaluation_id}"},
+            owner_filter,
+        ])
+        for request in requests:
+            self.assertEqual(request.method, "DELETE")
+            self.assertEqual(request.url.path, "/rest/v1/evaluations")
+            self.assertEqual(request.headers["Authorization"], "Bearer test-user-token")
 
     def test_br12_returns_result_with_history_saved_false_on_db_failure(self) -> None:
         async def failing_save(*_args, **_kwargs):

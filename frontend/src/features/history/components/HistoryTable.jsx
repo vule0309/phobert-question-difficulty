@@ -1,4 +1,4 @@
-import { Search, X } from "lucide-react";
+import { Search, Trash2, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { DifficultyBadge } from "../../../shared/ui/DifficultyBadge";
 
@@ -6,7 +6,7 @@ import { DifficultyBadge } from "../../../shared/ui/DifficultyBadge";
  * Bảng danh sách lịch sử đánh giá cá nhân (FR-09, BR-08).
  * Hỗ trợ tìm kiếm & lọc phía giao diện và xem chi tiết câu hỏi.
  */
-export function HistoryTable({ items }) {
+export function HistoryTable({ items, onDelete }) {
   const [keyword, setKeyword] = useState("");
   const [labelFilter, setLabelFilter] = useState("ALL");
   const [selectedItem, setSelectedItem] = useState(null);
@@ -74,6 +74,7 @@ export function HistoryTable({ items }) {
                 <th className="px-4 py-3">Độ khó</th>
                 <th className="px-4 py-3 text-right">Độ tin cậy</th>
                 <th className="px-4 py-3 text-right">Thời điểm</th>
+                <th scope="col" className="px-4 py-3 text-right">Thao tác</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -94,6 +95,19 @@ export function HistoryTable({ items }) {
                   </td>
                   <td className="whitespace-nowrap px-4 py-3.5 text-right text-xs text-slate-500">
                     {new Date(item.created_at).toLocaleString("vi-VN")}
+                  </td>
+                  <td className="px-4 py-3.5 text-right">
+                    <button
+                      type="button"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        onDelete(item);
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-50"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      Xóa
+                    </button>
                   </td>
                 </tr>
               ))}

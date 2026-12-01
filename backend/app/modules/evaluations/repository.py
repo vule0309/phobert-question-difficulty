@@ -9,6 +9,7 @@ Hỗ trợ hai chế độ:
 from __future__ import annotations
 
 import sqlite3
+from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import List
@@ -73,6 +74,13 @@ class EvaluationRepository:
         if self._settings.db_mode == "local":
             return self._list_sqlite(user)
         return await self._list_supabase(user)
+
+    async def delete_by_user(self, user: AuthenticatedUser, evaluation_id: UUID | None = None) -> None:
+        """Xóa bản ghi của tài khoản. Bỏ qua ID để xóa toàn bộ lịch sử của tài khoản."""
+        if self._settings.db_mode == "local":
+            self._delete_sqlite(user, evaluation_id)
+        else:
+            await self._delete_supabase(user, evaluation_id)
 
     # ------------------------------------------------------------------
     # Triển khai Supabase PostgREST (Chuẩn sản phẩm + Row Level Security)
@@ -162,6 +170,26 @@ class EvaluationRepository:
             for row in response.json()
         ]
 
+    async def _delete_supabase(self, user: AuthenticatedUser, evaluation_id: UUID | None) -> None:
+        if not self._settings.supabase_url or not self._settings.supabase_anon_key:
+            raise DatabaseUnavailableError("Supabase chưa được cấu hình.")
+
+        url = f"{self._settings.supabase_url.rstrip('/')}/rest/v1/evaluations"
+        params = {"user_id": f"eq.{user.user_id}"}
+        if evaluation_id is not None:
+            params["id"] = f"eq.{evaluation_id}"
+
+        try:
+            async with httpx.AsyncClient(timeout=self._settings.supabase_timeout_seconds) as client:
+                response = await client.delete(
+                    url,
+                    params=params,
+                    headers=self._supabase_headers(user, prefer="return=minimal"),
+                )
+            response.raise_for_status()
+        except httpx.HTTPError as exc:
+            raise DatabaseUnavailableError("Không thể xóa lịch sử trên Supabase.") from exc
+
     # ------------------------------------------------------------------
     # Triển khai SQLite cục bộ (Phục vụ Pytest / chạy thử offline)
     # ------------------------------------------------------------------
@@ -228,3 +256,16 @@ class EvaluationRepository:
             )
             for row in rows
         ]
+
+    def _delete_sqlite(self, user: AuthenticatedUser, evaluation_id: UUID | None) -> None:
+        query = "DELETE FROM evaluations WHERE user_id = ?"
+        params = (str(user.user_id),)
+        if evaluation_id is not None:
+            query += " AND id = ?"
+            params += (str(evaluation_id),)
+
+        try:
+            with closing(sqlite3.connect(self._settings.local_sqlite_path)) as conn, conn:
+                conn.execute(query, params)
+        except sqlite3.Error as exc:
+            raise DatabaseUnavailableError("Lỗi khi xóa lịch sử cục bộ.") from exc

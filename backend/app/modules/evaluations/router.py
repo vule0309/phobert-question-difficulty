@@ -5,7 +5,9 @@ Danh sách endpoints chuẩn theo đặc tả:
   - GET  /api/v1/evaluations : Lấy lịch sử đánh giá của tài khoản đang đăng nhập (FR-09)
 """
 
-from fastapi import APIRouter, Depends, File, Request, Response, UploadFile
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, File, Request, Response, UploadFile, status
 
 from app.core.security import AuthenticatedUser, get_current_user
 
@@ -95,3 +97,32 @@ async def list_evaluations(
 ) -> EvaluationHistoryResponse:
     """Thực hiện luồng FR-09: chỉ trả về lịch sử thuộc tài khoản đang đăng nhập."""
     return await service.get_user_history(user=current_user)
+
+
+@router.delete(
+    "/{evaluation_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    response_class=Response,
+    summary="Xóa một bản ghi lịch sử của tài khoản hiện tại",
+    responses={401: {"model": ErrorResponse}, 503: {"model": ErrorResponse}},
+)
+async def delete_evaluation(
+    evaluation_id: UUID,
+    current_user: AuthenticatedUser = Depends(get_current_user),
+    service: EvaluationService = Depends(_get_evaluation_service),
+) -> None:
+    await service.delete_user_history(current_user, evaluation_id)
+
+
+@router.delete(
+    "",
+    status_code=status.HTTP_204_NO_CONTENT,
+    response_class=Response,
+    summary="Xóa toàn bộ lịch sử của tài khoản hiện tại",
+    responses={401: {"model": ErrorResponse}, 503: {"model": ErrorResponse}},
+)
+async def delete_all_evaluations(
+    current_user: AuthenticatedUser = Depends(get_current_user),
+    service: EvaluationService = Depends(_get_evaluation_service),
+) -> None:
+    await service.delete_user_history(current_user)

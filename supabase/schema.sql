@@ -42,7 +42,16 @@ CREATE POLICY "Users can insert own evaluations"
     TO authenticated
     WITH CHECK (auth.uid() = user_id);
 
+-- 6. Chính sách RLS: Người dùng chỉ được xóa bản ghi của chính mình
+DROP POLICY IF EXISTS "Users can delete own evaluations" ON public.evaluations;
+CREATE POLICY "Users can delete own evaluations"
+    ON public.evaluations
+    FOR DELETE
+    TO authenticated
+    USING (auth.uid() = user_id);
+
+GRANT DELETE ON public.evaluations TO authenticated;
+
 -- Ghi chú:
--- - Không cấp quyền UPDATE/DELETE mặc định vì ngoài phạm vi SRS hiện tại (FR-01..FR-09).
 -- - Backend FastAPI chuyển tiếp Bearer JWT của người dùng khi gọi Supabase PostgREST,
 --   do đó RLS được thực thi đồng thời ở cả tầng ứng dụng và tầng cơ sở dữ liệu.

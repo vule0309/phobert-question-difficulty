@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 from datetime import datetime, timezone
 from threading import Lock
+from uuid import UUID
 
 from starlette.concurrency import run_in_threadpool
 
@@ -125,3 +126,6 @@ class EvaluationService:
         """Lấy lịch sử đánh giá cá nhân của người dùng đang đăng nhập (FR-09, BR-08)."""
         items = await self._repository.list_by_user(user)
         return EvaluationHistoryResponse(items=items)
+
+    async def delete_user_history(self, user: AuthenticatedUser, evaluation_id: UUID | None = None) -> None:
+        await self._repository.delete_by_user(user, evaluation_id)

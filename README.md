@@ -2,7 +2,6 @@
 
 Ứng dụng web dùng **PhoBERT** để phân loại câu hỏi tiếng Việt thành **Dễ**, **Trung bình** hoặc **Khó**. Người dùng có thể đăng nhập, đánh giá từng câu hỏi và tra cứu lịch sử của tài khoản mình.
 
-
 ## Tính năng
 
 - Đăng ký, đăng nhập và đăng xuất qua Supabase Auth.
@@ -13,12 +12,13 @@
 
 ## Công nghệ
 
-| Thành phần | Công nghệ |
-| --- | --- |
-| Frontend | React, Vite, Tailwind CSS, React Router |
-| Backend | FastAPI, Uvicorn, Pydantic |
-| Xử lý ngôn ngữ và suy luận | PhoBERT, PyTorch, Transformers, PyVi |
-| Xác thực và dữ liệu | Supabase Auth, PostgreSQL, PostgREST, Row Level Security |
+
+| Thành phần                     | Công nghệ                                              |
+| ---------------------------------- | ---------------------------------------------------------- |
+| Frontend                         | React, Vite, Tailwind CSS, React Router                  |
+| Backend                          | FastAPI, Uvicorn, Pydantic                               |
+| Xử lý ngôn ngữ và suy luận | PhoBERT, PyTorch, Transformers, PyVi                     |
+| Xác thực và dữ liệu         | Supabase Auth, PostgreSQL, PostgREST, Row Level Security |
 
 ## Chạy cục bộ
 
@@ -85,14 +85,15 @@ Mở [http://localhost:5173](http://localhost:5173), đăng ký hoặc đăng nh
 
 ## API
 
-| Phương thức | Endpoint | Xác thực | Mô tả |
-| --- | --- | --- | --- |
-| GET | `/api/v1/health` | Công khai | Trạng thái API, mô hình và cấu hình Supabase |
-| POST | `/api/v1/evaluations` | Bearer JWT | Nhận `question_text`, phân loại độ khó và lưu kết quả |
-| POST | `/api/v1/evaluations/batch` | Bearer JWT | Nhận trường multipart `file` (tối đa 100 dòng, 2 MB) và trả file Excel kết quả |
-| GET | `/api/v1/evaluations` | Bearer JWT | Lấy lịch sử đánh giá của tài khoản đang đăng nhập |
-| DELETE | `/api/v1/evaluations/{evaluation_id}` | Bearer JWT | Xóa bản ghi lịch sử có ID tương ứng của tài khoản đang đăng nhập (204) |
-| DELETE | `/api/v1/evaluations` | Bearer JWT | Xóa toàn bộ lịch sử của tài khoản đang đăng nhập (204) |
+
+| Phương thức | Endpoint                              | Xác thực | Mô tả                                                                                  |
+| ---------------- | --------------------------------------- | ------------ | ------------------------------------------------------------------------------------------ |
+| GET            | `/api/v1/health`                      | Công khai | Trạng thái API, mô hình và cấu hình Supabase                                      |
+| POST           | `/api/v1/evaluations`                 | Bearer JWT | Nhận `question_text`, phân loại độ khó và lưu kết quả                          |
+| POST           | `/api/v1/evaluations/batch`           | Bearer JWT | Nhận trường multipart `file` (tối đa 100 dòng, 2 MB) và trả file Excel kết quả |
+| GET            | `/api/v1/evaluations`                 | Bearer JWT | Lấy lịch sử đánh giá của tài khoản đang đăng nhập                           |
+| DELETE         | `/api/v1/evaluations/{evaluation_id}` | Bearer JWT | Xóa bản ghi lịch sử có ID tương ứng của tài khoản đang đăng nhập (204)    |
+| DELETE         | `/api/v1/evaluations`                 | Bearer JWT | Xóa toàn bộ lịch sử của tài khoản đang đăng nhập (204)                       |
 
 ## Cấu trúc repo
 

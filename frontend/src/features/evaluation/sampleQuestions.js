@@ -1,5 +1,5 @@
 /**
- * Các câu hỏi mẫu trích từ bộ dữ liệu thực tế `Daicuong_final.csv` của nhóm
+ * Các câu hỏi mẫu trích từ bộ dữ liệu của nhóm
  * (Triết học, Pháp luật đại cương, Tư tưởng Hồ Chí Minh) để người dùng thử nhanh.
  */
 export const SAMPLE_QUESTIONS = [
@@ -10,16 +10,16 @@ export const SAMPLE_QUESTIONS = [
     text: "Triết học có chức năng cơ bản nào?\nA. Chức năng thế giới quan\nB. Chức năng phương pháp luận chung nhất.\nC. Cả a và b\nD. Không có câu trả lời đúng",
   },
   {
-    id: "pldc-1",
-    subject: "Pháp luật đại cương",
-    hint: "Mẫu mức Trung bình",
-    text: "Học thuyết khế ước xã hội nhấn mạnh điều gì về nhà nước?\nA. Nhà nước là sản phẩm của sự áp đặt từ bên ngoài\nB. Nhà nước là sản phẩm của khế ước (hợp đồng) giữa các thành viên xã hội\nC. Nhà nước tồn tại vĩnh viễn không thay đổi\nD. Nhà nước sinh ra do ý muốn của Thượng đế",
-  },
-  {
     id: "tthcm-1",
     subject: "Tư tưởng Hồ Chí Minh",
+    hint: "Mẫu mức Trung bình",
+    text: "Theo Hồ Chí Minh, mối quan hệ giữa giữ gìn cốt cách văn hóa dân tộc và tiếp thu văn hóa nhân loại là gì?\nA. Lấy văn hóa ngoại lai làm gốc\nB. Phải tuyệt đối bài trừ văn hóa ngoại lai\nC. Lấy văn hóa dân tộc làm gốc, đó là điều kiện, cơ sở để tiếp thu văn hóa nhân loại\nD. Không có mối quan hệ nào",
+  },
+  {
+    id: "pldc-1",
+    subject: "Pháp luật đại cương",
     hint: "Mẫu mức Khó",
-    text: "Vì sao Hồ Chí Minh lại xếp \"nạn mù chữ\" ngang hàng với \"giặc đói\" và \"giặc ngoại xâm\"?\nA. Vì mù chữ làm giảm năng suất lao động nông nghiệp.\nB. Vì \"một dân tộc dốt là một dân tộc yếu\"; dốt nát khiến nhân dân không hiểu được quyền lợi của mình và dễ bị kẻ thù lừa gạt, nô dịch.\nC. Vì thiếu giáo viên để giảng dạy.\nD. Vì đó là yêu cầu bắt buộc của Quốc tế Cộng sản.",
+    text: "Ông M có tài sản 3 tỷ đồng. M lập di chúc cho con trai cả là N hưởng 2 tỷ, cho người bạn là K hưởng 1 tỷ. M không cho người vợ là H (người bị tàn tật) hưởng di sản. Khi M chết, tài sản thực tế giải quyết thế nào?\nA. Chia đúng như di chúc: N 2 tỷ, K 1 tỷ.\nB. Vợ H sẽ được hưởng 1 suất thừa kế theo pháp luật (tương đương 2/3 của 1,5 tỷ = 1 tỷ đồng) trích từ phần của N và K. N và K sẽ bị giảm phần hưởng tương ứng.\nC. Di chúc vô hiệu, chia đều 3 tỷ cho H và N.\nD. K không được nhận vì không cùng huyết thống.",
   },
   {
     id: "triet-2",

@@ -19,7 +19,7 @@ export const SAMPLE_QUESTIONS = [
     id: "tthcm-1",
     subject: "Tư tưởng Hồ Chí Minh",
     hint: "Mẫu mức Khó",
-    text: "Nội dung nào sau đây thể hiện bản chất khoa học và cách mạng của tư tưởng Hồ Chí Minh?\nA. Kế thừa các giá trị văn hóa phương Đông.\nB. Vận dụng sáng tạo chủ nghĩa Mác-Lênin vào điều kiện cụ thể của Việt Nam.\nC. Chỉ tiếp thu kinh nghiệm đấu tranh vũ trang.\nD. Sao chép nguyên mẫu mô hình cách mạng nước ngoài.",
+    text: "Vì sao Hồ Chí Minh lại xếp \"nạn mù chữ\" ngang hàng với \"giặc đói\" và \"giặc ngoại xâm\"?\nA. Vì mù chữ làm giảm năng suất lao động nông nghiệp.\nB. Vì \"một dân tộc dốt là một dân tộc yếu\"; dốt nát khiến nhân dân không hiểu được quyền lợi của mình và dễ bị kẻ thù lừa gạt, nô dịch.\nC. Vì thiếu giáo viên để giảng dạy.\nD. Vì đó là yêu cầu bắt buộc của Quốc tế Cộng sản.",
   },
   {
     id: "triet-2",
